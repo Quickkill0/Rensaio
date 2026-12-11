@@ -168,8 +168,11 @@ namespace RensaioBackend.Services.Downloads
             float step = 100 / (float)(ch.PageCount);
             float acum = 0;
             int pagesWritten = 0;
-            // Keyed by source, not by the archive name: two sources can compute the same name.
-            string tempZipPath = Path.Combine(_tempFolder, $"{ch.SeriesProviderId:N}-{ch.Chapter.ParsedNumber}.cbz");
+            // Not keyed by the archive name: two sources can compute the same name, and two jobs of one
+            // source can download chapters that parse to the same number. The job id keeps every
+            // running download apart; a retry or a restart after a crash reuses the same queue row,
+            // so it reuses (and first deletes) the file its earlier attempt left behind.
+            string tempZipPath = Path.Combine(_tempFolder, $"{ch.SeriesProviderId:N}-{ch.Chapter.ParsedNumber}-{job.JobId}.cbz");
             bool breaked = false;
 
             try
@@ -300,6 +303,7 @@ namespace RensaioBackend.Services.Downloads
                     catch (Exception e)
                     {
                         _logger.LogError(e, "Failed to move downloaded file from {TempZipPath} to {FinalPath}", tempZipPath, finalPath);
+                        TryDeleteFile(tempZipPath);
                         await reporter.ReportAsync(ProgressStatus.Failed, (int)acum, message, downloadSummary,null, token).ConfigureAwait(false);
                         return await RescheduleDownloadAsync(ch, token).ConfigureAwait(false);
                     }
