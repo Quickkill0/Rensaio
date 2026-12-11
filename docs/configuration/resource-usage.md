@@ -6,7 +6,7 @@ Be aware: **Rensaiō** can be **memory-intensive**, especially when managing lar
 
 The backend runs the .NET **workstation, concurrent** garbage collector with `System.GC.ConserveMemory=8` (see `RensaioBackend/runtimeconfig.template.json`). Server GC creates one heap per CPU core, so on a many-core host with no container limit it will hold 10+ GB of garbage before it bothers to collect. Workstation GC keeps one heap, collects early and hands memory back to the OS.
 
-Always give the container a memory limit. The GC reads the cgroup limit and keeps its managed heap under 75% of it, so a limit bounds memory instead of just killing the process once it is exceeded:
+Always give the container a memory limit. The GC reads the cgroup limit and keeps its managed heap under 75% of it, so the heap stays well inside the container's budget. The limit does not prevent out-of-memory kills: native memory and the `jcef_helper` renderer processes (up to roughly 4 × 200 MB at the default cap, see below) count against it too, and the GC does not limit them. Set it with:
 
 | Platform | Setting |
 |----------|---------|

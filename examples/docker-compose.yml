@@ -11,7 +11,8 @@ services:
       - PUID=99
     ports:
       - '9833:9833'
-    # Optional but recommended: cap the container. The .NET GC reads the cgroup limit
-    # and keeps its heap under 75% of it, so this bounds memory instead of just killing
-    # the process. Raise it for very large libraries.
+    # Optional but recommended: cap the container. The .NET GC reads the cgroup limit and
+    # keeps its managed heap under 75% of it, well inside this budget. Native memory and
+    # browser helper processes count too and are not capped by the GC, so the container
+    # can still run out. Raise it for very large libraries.
     mem_limit: 4g
