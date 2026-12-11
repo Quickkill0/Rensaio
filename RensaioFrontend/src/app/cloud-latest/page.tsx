@@ -31,6 +31,7 @@ import {
   type SpotlightItem,
 } from "@/components/comp/series/spotlight-hero";
 import { AddSeries } from "@/components/comp/series/add-series";
+import { usePermission } from "@/hooks/use-permission";
 
 const ITEMS_PER_PAGE = 40; // Increased to ensure screen fill
 const MAX_VISIBLE_GENRES = 200;
@@ -110,6 +111,7 @@ function buildGenreKey(genres: string[]): string[] {
 
 export default function CloudLatestPage() {
   const router = useRouter();
+  const canAddSeries = usePermission('canAddSeries');
 
   // Add Series modal (controlled) — opened from the spotlight CTA with the
   // active spotlight item's title prefilled as the search keyword.
@@ -775,7 +777,8 @@ export default function CloudLatestPage() {
             eyebrowIcon={Compass}
             ctaLabel="Add to library"
             ctaIcon={Plus}
-            onCtaClick={handleSpotlightAdd}
+            // Users below Manager cannot finish the add wizard, so they get no button.
+            onCtaClick={canAddSeries ? handleSpotlightAdd : undefined}
           />
         </div>
       ) : null}

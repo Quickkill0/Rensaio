@@ -4,6 +4,7 @@ using RensaioBackend.Extensions;
 using RensaioBackend.Models;
 using RensaioBackend.Models.Database;
 using RensaioBackend.Models.Enums;
+using RensaioBackend.Services.Downloads;
 using RensaioBackend.Services.Helpers;
 using RensaioBackend.Services.Import.KavitaParser;
 using RensaioBackend.Services.Import.Models;
@@ -78,10 +79,14 @@ namespace RensaioBackend.Services.Import
                 foreach (var archiveFile in archiveFiles)
                 {
                     FileInfo finfo = new FileInfo(archiveFile);
-                    string pre_parsed = archiveFile.RestoreOriginalPathCharacters().Replace("_", " ").Replace("  ", " ");
+                    // Parse the name without the source tag a second copy of a chapter gets, or
+                    // "... 0005 [1a2b3c4d].cbz" reads without a chapter number. Filename keeps the real path.
+                    string parsedFile = Path.Combine(Path.GetDirectoryName(archiveFile) ?? string.Empty,
+                        DuplicateChapterRules.WithoutSourceTag(Path.GetFileNameWithoutExtension(archiveFile)) + Path.GetExtension(archiveFile));
+                    string pre_parsed = parsedFile.RestoreOriginalPathCharacters().Replace("_", " ").Replace("  ", " ");
 
                     NewDetectedChapter nc = new NewDetectedChapter();
-                    string kavname = Path.GetFileNameWithoutExtension(archiveFile);
+                    string kavname = Path.GetFileNameWithoutExtension(parsedFile);
                     Match kavmatch = RensaioRegex.Match(kavname);
                     if (kavmatch.Success)
                     {

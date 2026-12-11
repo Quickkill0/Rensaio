@@ -74,10 +74,17 @@ jobs:
           # there and never on the mirror branch.
           branch="sync/upstream-${MIRROR_SHA:0:7}"
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" >/dev/null 2>&1; then
-            echo "$branch already exists, so this upstream state was already proposed."
-            exit 0
+            # The branch alone is not proof: a run that failed after creating it
+            # leaves it without a pull request, which would then be skipped forever.
+            prs=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state all --json number --jq length)
+            if [ "$prs" -ne 0 ]; then
+              echo "$branch already has a pull request, so this upstream state was already proposed."
+              exit 0
+            fi
+            echo "$branch exists but has no pull request; opening one."
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$branch" -f sha="$MIRROR_SHA" --jq .ref
           fi
-          gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$branch" -f sha="$MIRROR_SHA" --jq .ref
 
           {
             echo "Upstream ($UPSTREAM \`$MIRROR_BRANCH\`) has $missing commit(s) that \`$WORK_BRANCH\` does not have yet."

@@ -59,7 +59,8 @@ export type SpotlightHeroProps = {
   eyebrowIcon?: LucideIcon;
   ctaLabel: string;
   ctaIcon?: LucideIcon;
-  onCtaClick: (item: SpotlightItem) => void;
+  /** Omit to hide the button, e.g. when the user may not perform the action. */
+  onCtaClick?: (item: SpotlightItem) => void;
   autoAdvanceMs?: number;
   pauseAfterManualMs?: number;
   variant?: "library" | "browse";
@@ -387,16 +388,18 @@ export function SpotlightHero({
             )}
 
             {/* CTA */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Button
-                type="button"
-                onClick={() => onCtaClick(current)}
-                className="h-10 gap-2 px-5 max-sm:h-11 max-sm:w-full"
-              >
-                {CtaIcon && <CtaIcon className="h-4 w-4" />}
-                {ctaLabel}
-              </Button>
-            </div>
+            {onCtaClick && (
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button
+                  type="button"
+                  onClick={() => onCtaClick(current)}
+                  className="h-10 gap-2 px-5 max-sm:h-11 max-sm:w-full"
+                >
+                  {CtaIcon && <CtaIcon className="h-4 w-4" />}
+                  {ctaLabel}
+                </Button>
+              </div>
+            )}
           </div>
         </div>
 

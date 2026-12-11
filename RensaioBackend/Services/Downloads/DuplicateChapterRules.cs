@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace RensaioBackend.Services.Downloads;
 
 /// <summary>
@@ -44,6 +46,16 @@ public static class DuplicateChapterRules
             candidate = $"{Path.GetFileNameWithoutExtension(filename)} [{id[..length]}]{Path.GetExtension(filename)}";
         return candidate;
     }
+
+    private static readonly Regex SourceTag = new(@" \[(?:[0-9a-f]{8}){1,4}\]$", RegexOptions.Compiled);
+
+    /// <summary>
+    /// An archive name without extension, minus the source tag <see cref="DistinctArchiveName"/>
+    /// may have appended. A parser that reads the chapter number from the end of the name
+    /// needs this, or a tagged copy parses without a chapter number.
+    /// </summary>
+    public static string WithoutSourceTag(string nameWithoutExtension) =>
+        SourceTag.Replace(nameWithoutExtension, string.Empty);
 
     /// <summary>
     /// True when an explicit re-download from the target source should remove the copy held by

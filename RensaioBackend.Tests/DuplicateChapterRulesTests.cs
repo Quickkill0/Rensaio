@@ -112,4 +112,23 @@ public class DuplicateChapterRulesTests
         Assert.True(DuplicateChapterRules.IsSameArchive("[X][en] Hero 060.cbz", "[X][en] Hero 060.cbz"));
         Assert.False(DuplicateChapterRules.IsSameArchive("[X][en] Hero 60.cbz", "[X][en] Hero 060.cbz"));
     }
+
+    [Fact]
+    public void LibraryScanParsesTheNameWithoutTheSourceTag()
+    {
+        // The scanner reads the chapter number from the end of the name, so a tagged copy must
+        // reduce to the name the downloader computed, for the short and the extended tag alike.
+        const string name = "[P][en] Hero (Start) 0060.cbz";
+        var b = Guid.Parse("12345678-0000-4000-8000-000000000001");
+        var c = Guid.Parse("12345678-0000-4000-8000-000000000002");
+        var copies = new List<Copy> { new(Other, 60m, name) };
+        string forB = DuplicateChapterRules.DistinctArchiveName(b, copies, name);
+        copies.Add(new Copy(b, 60m, forB));
+        string forC = DuplicateChapterRules.DistinctArchiveName(c, copies, name);
+
+        Assert.Equal("[P][en] Hero (Start) 0060", DuplicateChapterRules.WithoutSourceTag(Path.GetFileNameWithoutExtension(forB)));
+        Assert.Equal("[P][en] Hero (Start) 0060", DuplicateChapterRules.WithoutSourceTag(Path.GetFileNameWithoutExtension(forC)));
+        Assert.Equal("[P][en] Hero (Start) 0060", DuplicateChapterRules.WithoutSourceTag("[P][en] Hero (Start) 0060"));
+        Assert.Equal("[P][en] Hero [Remake] 0060", DuplicateChapterRules.WithoutSourceTag("[P][en] Hero [Remake] 0060"));
+    }
 }

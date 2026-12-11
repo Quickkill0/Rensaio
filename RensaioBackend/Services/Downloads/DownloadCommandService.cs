@@ -168,8 +168,11 @@ namespace RensaioBackend.Services.Downloads
             float step = 100 / (float)(ch.PageCount);
             float acum = 0;
             int pagesWritten = 0;
-            // Keyed by source, not by the archive name: two sources can compute the same name.
-            string tempZipPath = Path.Combine(_tempFolder, $"{ch.SeriesProviderId:N}-{ch.Chapter.ParsedNumber}.cbz");
+            // Not keyed by the archive name: two sources can compute the same name, and two jobs of one
+            // source can download chapters that parse to the same number. The job id keeps every
+            // running download apart; a retry or a restart after a crash reuses the same queue row,
+            // so it reuses (and first deletes) the file its earlier attempt left behind.
+            string tempZipPath = Path.Combine(_tempFolder, $"{ch.SeriesProviderId:N}-{ch.Chapter.ParsedNumber}-{job.JobId}.cbz");
             bool breaked = false;
 
             try
@@ -256,12 +259,6 @@ namespace RensaioBackend.Services.Downloads
                     return await RescheduleDownloadAsync(ch, token).ConfigureAwait(false);
                 }
 
-                string dirPath = Path.Combine(appSettings.StorageFolder, ch.StoragePath);
-                if (!Directory.Exists(dirPath))
-                    Directory.CreateDirectory(dirPath);
-
-                string finalPath = Path.Combine(dirPath, zipFile);
-
                 using (var n = await SeriesFileLock.LockAsync(ch.SeriesId.ToString(), token).ConfigureAwait(false))
                 {
                     SeriesProviderEntity? providerr = await _db.SeriesProviders.FirstOrDefaultAsync(a => a.Id == ch.SeriesProviderId, token).ConfigureAwait(false);
@@ -288,10 +285,16 @@ namespace RensaioBackend.Services.Downloads
                         return JobResult.Success;
                     }
 
+                    // Take the folder from the series row read under the lock, not from the queued job:
+                    // a series rename can move the folder while the job waits or downloads.
+                    string dirPath = Path.Combine(appSettings.StorageFolder, s.StoragePath);
+                    if (!Directory.Exists(dirPath))
+                        Directory.CreateDirectory(dirPath);
+
                     // Never write over a file another source of the series stores.
                     List<DuplicateChapterRules.StoredCopy> storedCopies = s.Sources.StoredCopies().ToList();
                     zipFile = DuplicateChapterRules.DistinctArchiveName(providerr.Id, storedCopies, zipFile);
-                    finalPath = Path.Combine(dirPath, zipFile);
+                    string finalPath = Path.Combine(dirPath, zipFile);
 
                     try
                     {
@@ -300,6 +303,7 @@ namespace RensaioBackend.Services.Downloads
                     catch (Exception e)
                     {
                         _logger.LogError(e, "Failed to move downloaded file from {TempZipPath} to {FinalPath}", tempZipPath, finalPath);
+                        TryDeleteFile(tempZipPath);
                         await reporter.ReportAsync(ProgressStatus.Failed, (int)acum, message, downloadSummary,null, token).ConfigureAwait(false);
                         return await RescheduleDownloadAsync(ch, token).ConfigureAwait(false);
                     }

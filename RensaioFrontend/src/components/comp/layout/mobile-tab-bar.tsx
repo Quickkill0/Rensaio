@@ -35,7 +35,9 @@ const tabActiveBar =
 /**
  * Phone / tablet (<1024px) bottom tab bar:
  *   Library · Just In · [＋ Add] · Queue · More
- * Tabs follow the same permission gating as the sidebar. "More" opens a
+ * Tabs follow the same permission gating as the sidebar. Add only shows for
+ * users who can add series (Manager+): there is no request flow for plain
+ * Users, and the add wizard's final step is Manager-only. "More" opens a
  * bottom sheet with the remaining sections, the Manage routes, Import
  * Series, download status and project links. Swiping right from the left
  * screen edge also opens it (the old nav-drawer gesture).
@@ -46,7 +48,6 @@ export function MobileTabBar() {
   const manage = useManageSections();
   const isActive = useIsSectionActive();
   const canAdd = usePermission("canAddSeries");
-  const canRequest = usePermission("canRequestSeries");
   const [moreOpen, setMoreOpen] = useState(false);
 
   // Close the More sheet when the route changes.
@@ -116,7 +117,6 @@ export function MobileTabBar() {
   const moreSections = sections.filter((s) => !TAB_HREFS.includes(s.href));
   const moreItems = [...moreSections, ...manage];
   const moreActive = moreItems.some((s) => isActive(s.href));
-  const showAdd = canAdd || canRequest;
 
   // Add sits in the middle of the visible items ([tab, tab, ADD, tab, More]),
   // even when permissions hide some tabs.
@@ -134,9 +134,7 @@ export function MobileTabBar() {
         {before.map((s) => (
           <TabLink key={s.href} item={s} active={isActive(s.href)} />
         ))}
-        {showAdd && (
-          <AddSeries triggerButton={<AddTabButton label={canAdd ? "Add" : "Request"} />} />
-        )}
+        {canAdd && <AddSeries triggerButton={<AddTabButton />} />}
         {after.map((s) => (
           <TabLink key={s.href} item={s} active={isActive(s.href)} />
         ))}
@@ -190,8 +188,8 @@ function TabLink({ item, active }: { item: SectionDef; active: boolean }) {
  */
 const AddTabButton = forwardRef<
   HTMLButtonElement,
-  React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }
->(({ label, className, onClick, ...props }, ref) => {
+  React.ButtonHTMLAttributes<HTMLButtonElement>
+>(({ className, onClick, ...props }, ref) => {
   // Bumped on every tap; keying the seal on it remounts the span so the
   // shake restarts even on rapid repeat taps.
   const [shakeCount, setShakeCount] = useState(0);
@@ -200,7 +198,7 @@ const AddTabButton = forwardRef<
     <button
       ref={ref}
       type="button"
-      aria-label={label === "Add" ? "Add series" : "Request series"}
+      aria-label="Add series"
       className={cn(
         "group flex min-h-[52px] items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className,
