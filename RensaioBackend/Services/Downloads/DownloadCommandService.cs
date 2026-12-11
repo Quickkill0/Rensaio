@@ -259,12 +259,6 @@ namespace RensaioBackend.Services.Downloads
                     return await RescheduleDownloadAsync(ch, token).ConfigureAwait(false);
                 }
 
-                string dirPath = Path.Combine(appSettings.StorageFolder, ch.StoragePath);
-                if (!Directory.Exists(dirPath))
-                    Directory.CreateDirectory(dirPath);
-
-                string finalPath = Path.Combine(dirPath, zipFile);
-
                 using (var n = await SeriesFileLock.LockAsync(ch.SeriesId.ToString(), token).ConfigureAwait(false))
                 {
                     SeriesProviderEntity? providerr = await _db.SeriesProviders.FirstOrDefaultAsync(a => a.Id == ch.SeriesProviderId, token).ConfigureAwait(false);
@@ -291,10 +285,16 @@ namespace RensaioBackend.Services.Downloads
                         return JobResult.Success;
                     }
 
+                    // Take the folder from the series row read under the lock, not from the queued job:
+                    // a series rename can move the folder while the job waits or downloads.
+                    string dirPath = Path.Combine(appSettings.StorageFolder, s.StoragePath);
+                    if (!Directory.Exists(dirPath))
+                        Directory.CreateDirectory(dirPath);
+
                     // Never write over a file another source of the series stores.
                     List<DuplicateChapterRules.StoredCopy> storedCopies = s.Sources.StoredCopies().ToList();
                     zipFile = DuplicateChapterRules.DistinctArchiveName(providerr.Id, storedCopies, zipFile);
-                    finalPath = Path.Combine(dirPath, zipFile);
+                    string finalPath = Path.Combine(dirPath, zipFile);
 
                     try
                     {
