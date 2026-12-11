@@ -211,14 +211,18 @@ export default function RootPage() {
         ]}
         tate="書庫"
         actions={
-          <AddSeries
-            triggerButton={
-              <Button className="gap-1.5 max-sm:h-11">
-                <Plus className="h-4 w-4" />
-                {canAddSeries ? "Add Series" : "Request Series"}
-              </Button>
-            }
-          />
+          // Users below Manager get no add action: there is no request flow,
+          // and the add wizard's final step is Manager-only.
+          canAddSeries ? (
+            <AddSeries
+              triggerButton={
+                <Button className="gap-1.5 max-sm:h-11">
+                  <Plus className="h-4 w-4" />
+                  Add Series
+                </Button>
+              }
+            />
+          ) : undefined
         }
       />
 
